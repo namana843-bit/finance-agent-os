@@ -20,11 +20,12 @@ let server: Awaited<ReturnType<typeof buildServer>> | null = null;
 async function main() {
   try {
     server = await buildServer({ port, host, bus });
-    await server.listen({ port, host });
-    console.log(`[finance-os] server listening on http://${host}:${port}`);
-
+    // Start the runtime before accepting requests so the coworker list and
+    // conversation creation are never served from a half-started runtime.
     await runtime.start();
     console.log(`[finance-os] runtime started: ${runtime.getAgentRegistry().size()} agents`);
+    await server.listen({ port, host });
+    console.log(`[finance-os] server listening on http://${host}:${port}`);
   } catch (err) {
     console.error("[finance-os] failed to start:", err);
     process.exit(1);
