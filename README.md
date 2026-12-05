@@ -1,12 +1,26 @@
-# FinanceBot — AI Financial Teammates
+# Finance Bots — a team of crypto and finance bots
 
 [![CI](https://github.com/namana843-bit/finance-agent-os/actions/workflows/ci.yml/badge.svg)](https://github.com/namana843-bit/finance-agent-os/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](LICENSE)
-> **FinanceBot** is the desktop-first AI teammate workspace built on this finance platform. It brings persistent specialist agents, model-provider choice, collaborative research and task orchestration together while preserving the deterministic risk and paper-execution controls below.
+> **Finance Bots** is the desktop-first AI teammate workspace built on this finance platform. It brings persistent specialist agents, model-provider choice, collaborative research and task orchestration together while preserving the deterministic risk and paper-execution controls below.
 
 > Product architecture: [FinanceBot Desktop Architecture](docs/FINANCEBOT_ARCHITECTURE.md) · [Provider Strategy](docs/FINANCEBOT_PROVIDER_STRATEGY.md) · [Delivery Roadmap](docs/FINANCEBOT_ROADMAP.md)
 
 An event-driven autonomous financial operating system powered by specialized collaborating trading agents (`Supervisor` → `Market` → `Quant` → `Risk` → `Portfolio` → `Execution`) with SSE Event API and Electron/React Desktop Dashboard. Paper-only by default — live trading is gated behind `LIVE_TRADING_ENABLED` and HMAC approval tickets.
+
+## Finance Bots (start here)
+
+Make as many bots as you want, each with its own job (Market Watcher, Risk Checker, News Explainer in Hindi, Chart Reader and more), chat with one, or put several in a room. Bots read live Binance market data. They cannot place orders.
+
+```sh
+pnpm install && pnpm build
+pnpm start                      # server on :4132
+pnpm --filter @finance/dashboard dev   # app on http://localhost:5173
+```
+
+Open the app, press **Connect apps** in the sidebar, and add a free Groq key (console.groq.com) or OpenRouter key, or point it at Ollama. Keys are typed into the app, saved to `~/.finance-bots/connectors.json` (mode 0600) and never sent back to the browser. You can also set `GROQ_API_KEY`, `OPENROUTER_API_KEY` or `OLLAMA_MODEL`. Connector changes are accepted from this computer only.
+
+Connectors: Binance market data (live), Groq / OpenRouter / Ollama (live), Binance account, Zerodha, Alpaca, Gmail, Telegram, GitHub (planned, labeled in the app). Details in `apps/server/src/desk/`.
 
 ## ✨ Features
 
