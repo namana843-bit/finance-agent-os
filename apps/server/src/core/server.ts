@@ -8,6 +8,7 @@ import type { CliValidationResult } from "../cli/types.js";
 import { ApprovalError } from "../approvals/types.js";
 import { getCodingWorkspace } from "../coding/index.js";
 import { registerCodingRoutes } from "../coding/routes.js";
+import { registerDeskRoutes } from "../desk/routes.js";
 import { COWORKER_TEMPLATES, buildCoworkerValidationDeps, sanitizeBotInput, templateSystemPrompt, validateCoworkerInput } from "../coworkers/index.js";
 import { isBuiltInAgent } from "../llm/agent-runtime.js";
 import type { ProviderHealth } from "@finance/shared";
@@ -953,6 +954,7 @@ export async function buildServer(opts: ServerOptions = {}): Promise<FastifyInst
   // with an explicit { supported: false, reason } instead of an empty payload.
   // -------------------------------------------------------------------------
   registerCodingRoutes(app, getCodingWorkspace);
+  registerDeskRoutes(app);
 
   // -------------------------------------------------------------------------
   // GET /api/market/state
