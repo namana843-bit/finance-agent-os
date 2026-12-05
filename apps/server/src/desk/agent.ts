@@ -9,6 +9,13 @@ export interface LlmConfig {
   baseUrl: string;
   apiKey: string;
   model: string;
+  /** Set when provider === "cli": run through a local CLI engine instead of an HTTP API. */
+  command?: string;
+  args?: string[];
+  engineId?: string;
+  engineName?: string;
+  engineInstall?: string;
+  engineLogin?: string;
 }
 
 export interface ChatMessage {
@@ -122,7 +129,7 @@ export function resolveLlmConfig(env: NodeJS.ProcessEnv = process.env): LlmConfi
 }
 
 export const SETUP_HINT =
-  "Press Connect apps in the sidebar and add a free Groq or OpenRouter key, or run Ollama. You can also set GROQ_API_KEY in the environment.";
+  "Press Connect apps. If Claude Code, OpenCode or Gemini CLI is installed and logged in on this computer, press Use this under Local CLIs. Otherwise add a free Groq or OpenRouter key, or run Ollama.";
 
 export interface RunOptions {
   config: LlmConfig;
@@ -133,9 +140,76 @@ export interface RunOptions {
   /** Per-bot role and rules, appended to the system prompt. */
   botInstructions?: string;
   botName?: string;
+  /** Test hook: replaces the local-CLI invocation. */
+  cliComplete?: (prompt: string) => Promise<string>;
+}
+
+const COIN_WORDS: Record<string, string> = {
+  bitcoin: "BTC", btc: "BTC", ethereum: "ETH", eth: "ETH", solana: "SOL", sol: "SOL", bnb: "BNB", xrp: "XRP", ripple: "XRP",
+  dogecoin: "DOGE", doge: "DOGE", cardano: "ADA", ada: "ADA", avax: "AVAX", avalanche: "AVAX", dot: "DOT", polkadot: "DOT",
+  link: "LINK", chainlink: "LINK", ltc: "LTC", litecoin: "LTC", trx: "TRX", tron: "TRX", shib: "SHIB", pepe: "PEPE", ton: "TON", sui: "SUI", near: "NEAR",
+};
+
+/** Symbols mentioned in a message: known coin names plus anything like ABCUSDT. Max 3. */
+export function mentionedSymbols(text: string): string[] {
+  const out: string[] = [];
+  for (const w of text.toLowerCase().match(/[a-z0-9]+/g) ?? []) {
+    const sym = COIN_WORDS[w] ?? (/^[a-z0-9]{2,10}usdt$/.test(w) ? w.toUpperCase().replace(/USDT$/, "") : undefined);
+    if (sym && !out.includes(sym)) out.push(sym);
+    if (out.length >= 3) break;
+  }
+  return out;
+}
+
+/** CLIs cannot call tools, so the server fetches live data first and puts it in the prompt. Never throws. */
+export async function liveMarketContext(userText: string, tools: DeskTool[]): Promise<string> {
+  const run = async (name: string, args: Record<string, unknown>) => {
+    const t = tools.find((x) => x.name === name);
+    if (!t) return null;
+    try {
+      return await t.run(args);
+    } catch {
+      return null;
+    }
+  };
+  const lines: string[] = [];
+  for (const sym of mentionedSymbols(userText)) {
+    const stats = await run("get_24h_stats", { symbol: sym });
+    if (stats) lines.push(`${sym}: ${JSON.stringify(stats)}`);
+  }
+  const top = await run("top_by_volume", {});
+  if (top) lines.push(`Top USDT pairs by 24h volume: ${JSON.stringify(top)}`);
+  if (!lines.length) return "Live market data could not be fetched right now. Say so instead of guessing prices.";
+  return `Live market data (Binance, fetched just now). Use only these numbers for prices and moves:\n${lines.join("\n")}`;
+}
+
+/** Local CLIs do not support tool calling, so they get one composed prompt with live market data fetched by the server. */
+export async function runAgentViaCli(history: Array<{ role: string; text: string }>, opts: RunOptions): Promise<{ reply: string; steps: Step[] }> {
+  const { CliDriver } = await import("../llm/cli-driver.js");
+  const { friendlyCliError, DESK_ENGINE_DEFS } = await import("./engines.js");
+  const engine = DESK_ENGINE_DEFS.find((e) => e.id === opts.config.engineId);
+  const sys = opts.botInstructions ? `${SYSTEM_PROMPT}\n\nYou are ${opts.botName ?? "a bot"}. ${opts.botInstructions.slice(0, 2000)}` : SYSTEM_PROMPT;
+  const convo = history
+    .filter((m) => m.role === "user" || m.role === "assistant")
+    .slice(-20)
+    .map((m) => `${m.role === "user" ? "User" : "You"}: ${m.text}`)
+    .join("\n");
+  const lastUser = [...history].reverse().find((m) => m.role === "user")?.text ?? "";
+  const live = await liveMarketContext(lastUser, opts.tools);
+  const prompt = `${sys}\n\n${live ? `${live}\n\n` : ""}${convo}\n\nYou:`;
+  try {
+    const text = opts.cliComplete
+      ? await opts.cliComplete(prompt)
+      : await new CliDriver({ command: opts.config.command ?? "", args: opts.config.args, timeoutMs: 120_000, ...(opts.config.model ? { model: opts.config.model } : {}) }).complete(prompt);
+    return { reply: text.trim() || "(no answer)", steps: live ? [{ tool: "live_market_data", summary: "fetched live prices for the prompt" }] : [] };
+  } catch (e) {
+    if (engine) throw new Error(friendlyCliError(engine, e instanceof Error ? e.message : String(e)));
+    throw e;
+  }
 }
 
 export async function runAgent(history: Array<{ role: string; text: string }>, opts: RunOptions): Promise<{ reply: string; steps: Step[] }> {
+  if (opts.config.provider === "cli") return runAgentViaCli(history, opts);
   const f = opts.fetchImpl ?? fetch;
   const maxSteps = opts.maxSteps ?? 6;
   const messages: ChatMessage[] = [
