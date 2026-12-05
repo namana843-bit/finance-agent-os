@@ -10,7 +10,7 @@ function createWindow() {
     height: 920,
     minWidth: 1080,
     minHeight: 720,
-    title: "FinanceBot — AI Financial Teammates",
+    title: "Finance Bots",
     backgroundColor: "#0a0a0a",
     show: false,
     titleBarStyle: "hiddenInset",
