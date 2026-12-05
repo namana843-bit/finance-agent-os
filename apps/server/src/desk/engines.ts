@@ -100,7 +100,7 @@ export async function engineModels(engineId: string): Promise<{ source: string; 
 }
 
 /** Turn a raw CLI failure into a message a normal user can act on. */
-export function friendlyCliError(engine: DeskEngine, raw: string): string {
+export function friendlyCliError(engine: Pick<DeskEngine, "name" | "login" | "install">, raw: string): string {
   const s = raw.toLowerCase();
   if (/not logged in|unauthorized|authentication|auth required|please log in|login required|invalid api key|api key|credential/.test(s)) {
     return `${engine.name} is installed but not logged in. ${engine.login}`;
