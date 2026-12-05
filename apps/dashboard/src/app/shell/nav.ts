@@ -38,8 +38,8 @@ export const LEGACY_SCREENS: NavItem[] = [
 
 export function currentHashRoute(): string {
   const raw = window.location.hash.replace(/^#/, "");
-  const path = raw.split("?")[0] || "/home";
-  return path === "/" || path === "" ? "/home" : path;
+  const path = raw.split("?")[0] || "/desk";
+  return path === "/" || path === "" ? "/desk" : path;
 }
 
 export function currentHashQuery(): URLSearchParams {
