@@ -53,4 +53,4 @@ see `COWORKER_SAFETY_SUFFIX` in `apps/server/src/coworkers/`.
 
 Nothing here bypasses the 7-stage execution pipeline: proposals from your
 bots still need HMAC risk tickets, gateway permission, and order-manager
-acceptance (`RISK_RULES.md`).
+acceptance (see `docs/RISK.md`).
