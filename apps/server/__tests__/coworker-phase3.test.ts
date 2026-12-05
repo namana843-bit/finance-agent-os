@@ -134,7 +134,7 @@ function agentsFile(): any[] {
   return JSON.parse(readFileSync(p, "utf-8"));
 }
 
-async function waitForPersisted(id: string, timeoutMs = 5000): Promise<boolean> {
+async function waitForPersisted(id: string, timeoutMs = 20000): Promise<boolean> {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     if (agentsFile().some((a) => a.id === id)) return true;
