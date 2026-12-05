@@ -1,7 +1,4 @@
-import React, { Component, ErrorInfo, ReactNode } from "react";
-import { AlertTriangle, RefreshCw } from "lucide-react";
-import { Button } from "./ui/button";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "./ui/card";
+import { Component, ErrorInfo, ReactNode } from "react";
 
 interface Props {
   children: ReactNode;
@@ -13,6 +10,7 @@ interface State {
   componentStack: string | null;
 }
 
+/** Crash fallback for the dashboard. Plain elements only - no UI kit imports. */
 export class ErrorBoundary extends Component<Props, State> {
   public state: State = {
     hasError: false,
@@ -34,49 +32,45 @@ export class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen w-full bg-background flex items-center justify-center p-6 text-foreground">
-          <Card className="max-w-md w-full border-border/80 bg-card p-6 shadow-2xl space-y-4">
+        <div className="flex min-h-screen w-full items-center justify-center bg-gray-50 p-6 text-gray-900">
+          <div className="w-full max-w-md space-y-4 rounded-2xl border border-gray-200 bg-white p-6 shadow-lg">
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-full bg-destructive/15 text-destructive flex items-center justify-center">
-                <AlertTriangle className="h-5 w-5" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-100 text-lg text-red-600">
+                !
               </div>
               <div>
-                <CardTitle className="text-base font-bold">
-                  Dashboard Render Error
-                </CardTitle>
-                <CardDescription className="text-xs mt-0.5">
-                  An error occurred while displaying dashboard data.
-                </CardDescription>
+                <div className="text-base font-bold">Something went wrong</div>
+                <div className="mt-0.5 text-xs text-gray-500">
+                  An error occurred while displaying the app.
+                </div>
               </div>
             </div>
 
-            <div className="p-3 rounded-lg bg-muted/40 border border-border/50 text-xs font-mono text-muted-foreground break-all">
+            <div className="break-all rounded-lg border border-gray-200 bg-gray-50 p-3 font-mono text-xs text-gray-600">
               {this.state.error?.message || "Unknown runtime error"}
             </div>
             {this.state.componentStack ? (
               <details className="text-xs">
-                <summary className="cursor-pointer text-muted-foreground">Component stack</summary>
-                <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded-lg bg-muted/40 border border-border/50 p-3 font-mono text-[10px] text-muted-foreground">
+                <summary className="cursor-pointer text-gray-500">Component stack</summary>
+                <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded-lg border border-gray-200 bg-gray-50 p-3 font-mono text-[10px] text-gray-600">
                   {this.state.componentStack}
                 </pre>
               </details>
             ) : null}
 
-            <div className="flex justify-end gap-2 pt-2">
-              <Button
-                variant="outline"
-                size="sm"
+            <div className="flex justify-end pt-2">
+              <button
+                type="button"
                 onClick={() => {
                   this.setState({ hasError: false, error: null });
                   window.location.reload();
                 }}
-                className="gap-1.5 text-xs"
+                className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-100"
               >
-                <RefreshCw className="h-3.5 w-3.5" />
-                Reload Application
-              </Button>
+                Reload app
+              </button>
             </div>
-          </Card>
+          </div>
         </div>
       );
     }
