@@ -159,6 +159,63 @@ function RoomDialog({ bots, onClose, onCreate }: { bots: Bot[]; onClose: () => v
 
 type ConnectorInfo = { id: string; name: string; group: string; description: string; status: "live" | "setup" | "planned"; note: string | null; fields: Array<{ key: string; label: string; secret: boolean }>; configured: boolean };
 
+type DeskEngine = { id: string; name: string; installed: boolean; path?: string; install: string; login: string };
+
+function CliEngines({ onChanged }: { onChanged: () => void }) {
+  const [engines, setEngines] = useState<DeskEngine[] | null>(null);
+  const [active, setActive] = useState<{ engine: string; model?: string } | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const reload = useCallback(() => {
+    fetch(`${API_BASE}/api/desk/engines`).then((r) => r.json()).then((j) => { setEngines(j.engines); setActive(j.active); }).catch(() => setMsg("Server not reachable. Start it with pnpm start."));
+  }, []);
+  useEffect(() => { reload(); }, [reload]);
+  const use = async (id: string) => {
+    setBusy(id); setMsg(null);
+    const res = await fetch(`${API_BASE}/api/desk/engines/${id}/use`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+    const j = await res.json().catch(() => ({}));
+    setBusy(null);
+    if (!res.ok) return setMsg(j.error ?? "Could not use this CLI");
+    reload(); onChanged();
+  };
+  const backToAuto = async () => {
+    setBusy("auto"); setMsg(null);
+    await fetch(`${API_BASE}/api/desk/model`, { method: "DELETE" });
+    setBusy(null); reload(); onChanged();
+  };
+  return (
+    <div className="mt-4">
+      <div className="text-[11px] font-medium uppercase tracking-wider text-slate-400">Local CLIs, no API key</div>
+      <p className="mt-0.5 text-[11.5px] text-slate-400">Run bots through a CLI you already logged into on this computer.</p>
+      {msg && <div className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-[12px] text-rose-700">{msg}</div>}
+      <div className="mt-1 divide-y divide-slate-100 rounded-xl border border-slate-100">
+        {(engines ?? []).map((e) => (
+          <div key={e.id} className="flex items-center gap-3 px-4 py-3">
+            <div className="min-w-0 flex-1">
+              <div className="text-[13.5px] font-medium text-slate-800">{e.name}</div>
+              <div className="text-[12px] text-slate-500">{e.installed ? e.login : `Install: ${e.install}`}</div>
+            </div>
+            <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] ${active?.engine === e.id ? "bg-emerald-100 text-emerald-700" : e.installed ? "bg-blue-100 text-blue-700" : "bg-slate-100 text-slate-500"}`}>
+              {active?.engine === e.id ? "In use" : e.installed ? "Installed" : "Not installed"}
+            </span>
+            {e.installed && active?.engine !== e.id && (
+              <button disabled={busy !== null} onClick={() => use(e.id)} className="rounded-full border border-slate-200 px-3 py-1 text-[12px] hover:bg-slate-50 disabled:opacity-50">
+                {busy === e.id ? "Testing…" : "Use this"}
+              </button>
+            )}
+          </div>
+        ))}
+        {!engines && <div className="px-4 py-3 text-[12.5px] text-slate-400">Loading</div>}
+      </div>
+      {active && (
+        <button disabled={busy !== null} onClick={backToAuto} className="mt-2 text-[12px] text-slate-500 hover:underline disabled:opacity-50">
+          {busy === "auto" ? "Switching…" : "Back to automatic (keys above)"}
+        </button>
+      )}
+    </div>
+  );
+}
+
 function ConnectorsDialog({ onClose, onChanged }: { onClose: () => void; onChanged: () => void }) {
   const [list, setList] = useState<ConnectorInfo[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -227,6 +284,7 @@ function ConnectorsDialog({ onClose, onChanged }: { onClose: () => void; onChang
             </div>
           </div>
         ))}
+        <CliEngines onChanged={onChanged} />
         {!list && !err && <div className="mt-6 text-center text-[12.5px] text-slate-400">Loading</div>}
       </div>
     </div>
