@@ -6,7 +6,7 @@
 //
 // Three sources, in priority order:
 //   1. dynamic  — the CLI (or its API) can list models itself:
-//                 `opencode models` via list_opencode_models.py,
+//                 `opencode models` (see llm/opencode-models.ts),
 //                 `ollama list`, Gemini ListModels API (when a key is set).
 //   2. curated  — a maintained, honest catalog of ids the CLI's --model flag
 //                 accepts. Labeled as curated; never claimed to be live.

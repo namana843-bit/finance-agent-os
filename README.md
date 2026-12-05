@@ -4,8 +4,6 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](LICENSE)
 > **Finance Bots** is the desktop-first AI teammate workspace built on this finance platform. It brings persistent specialist agents, model-provider choice, collaborative research and task orchestration together while preserving the deterministic risk and paper-execution controls below.
 
-> Product architecture: [FinanceBot Desktop Architecture](docs/FINANCEBOT_ARCHITECTURE.md) · [Provider Strategy](docs/FINANCEBOT_PROVIDER_STRATEGY.md) · [Delivery Roadmap](docs/FINANCEBOT_ROADMAP.md)
-
 An event-driven autonomous financial operating system powered by specialized collaborating trading agents (`Supervisor` → `Market` → `Quant` → `Risk` → `Portfolio` → `Execution`) with SSE Event API and Electron/React Desktop Dashboard. Paper-only by default — live trading is gated behind `LIVE_TRADING_ENABLED` and HMAC approval tickets.
 
 ## Finance Bots (start here)
@@ -30,7 +28,7 @@ Connectors: Binance market data (live), Groq / OpenRouter / Ollama (live), Binan
 - **Supervisor + 6 specialist agents** communicating via `TypedEventBus` (`packages/core/src/event-bus.ts:1`) — registered in `apps/server/src/core/runtime.ts`
 - **7-stage execution pipeline** — Signal Validation → LoopGuard → KillSwitch → HardLimits → Risk HMAC Ticket → Gateway → OrderManager → PaperBroker
 - **Real backtesting** — zero look-ahead, `next_bar_open` execution, slippage/spread/fees, Sharpe/Sortino/CAGR/Drawdown/ProfitFactor
-- **Markdown instruction system** — `AGENTS`, `SOUL`, `TOOLS`, `FINANCE_RULES`, `RISK_RULES`, `AGENT_LOOP`, `ROADMAP` specs drive agent behaviour
+- **Documented subsystems** — architecture, API, events, risk and runtime specs live in `docs/`
 - **File-persisted Agent Memory** — no SQLite hang: `memory/agent-memory.json` + `traces.jsonl` (5MB rotate, TTL cleanup)
 - **Desktop app** — Vite + React 18 + Electron, one light Finance Bots workspace
 - **Finance Lead teammate** — built-in advisory agent (`finance-lead-agent`, server side): reviews paper NAV, cash vs deployed capital, concentration, P&L and cost drag from the live portfolio snapshot. Advisory only — it cannot submit, approve, or execute orders
@@ -98,7 +96,7 @@ Connectors: Binance market data (live), Groq / OpenRouter / Ollama (live), Binan
 
 ## 🛡️ Production Safety & Execution Pipeline
 
-Every order passes sequentially through 7 deterministic gates before reaching a broker (matches `RISK_RULES.md`; no LLM/agent can bypass them):
+Every order passes sequentially through 7 deterministic gates before reaching a broker (see `docs/RISK.md`; no LLM/agent can bypass them):
 
 ```mermaid
 flowchart TD
@@ -144,7 +142,7 @@ Trading agents live in `apps/server/src/agents/` and are wired in `apps/server/s
 | **`Execution`** | `agents/execution/index.ts` | TWAP/VWAP slicing, PaperBroker orders, slippage |
 | **`Demo`** | `agents/demo-agent/index.ts` | Demo/test agent |
 
-The Team page (`#/team`) is a UI over the LLM agent runtime (`apps/server/src/llm/`). Built-in runtime agents (`agent-runtime.ts`, never archivable):
+The LLM agent runtime (`apps/server/src/llm/`) ships built-in runtime agents (`agent-runtime.ts`, never archivable), reachable over the API:
 
 | Teammate | Runtime ID | Role |
 | :--- | :--- | :--- |
@@ -156,17 +154,12 @@ The Team page (`#/team`) is a UI over the LLM agent runtime (`apps/server/src/ll
 
 Talk to them: `SupervisorAgent.submitTask("buy 0.1 BTC if RSI <30")` → `bus.publish({type:"supervisor.task"})` → fan-out. Via HTTP: `POST /api/chat` or `POST /api/publish`. Team chat streams over `POST /api/agent-runtime/chat/stream`.
 
-## 📚 Markdown Instruction System
+## 📚 Documentation
 
-Agent behaviour and platform policy are specified in versioned Markdown at the repo root and in `docs/`:
+Subsystem behaviour and platform policy are specified in versioned Markdown in `docs/`:
 
 | Document | Purpose |
 | :--- | :--- |
-| `AGENTS.md` | Coding-agent operational instructions, architecture constraints, standards |
-| `SOUL.md` | Agent identity, persona and behavioral principles |
-| `TOOLS.md` | Catalog of all 23 callable finance tools with schemas and status |
-| `FINANCE_RULES.md` | Data integrity, numeric precision, backtesting & evidence rules |
-| `RISK_RULES.md` | Risk policies, circuit breakers, 7-stage pipeline (deterministic enforcement) |
 | `docs/AGENT_LOOP.md` | Multi-turn reasoning & tool-calling loop (`AgentRuntime`) |
 | `docs/ROADMAP.md` | 8-phase roadmap: Foundation → Data → Quant → Research → Backtesting → Portfolio → Paper → Live |
 | `docs/ARCHITECTURE.md` · `docs/API.md` · `docs/EVENTS.md` · `docs/RISK.md` · `docs/SECURITY.md` · `docs/EXECUTION.md` · `docs/STRATEGIES.md` · `docs/RUNTIME.md` · `docs/DEVELOPMENT.md` | Detailed subsystem specs |
@@ -189,12 +182,10 @@ finance-agent-os/
 ├── apps/
 │   ├── dashboard/                  # Desktop App (React 18 + Vite + Electron :5173)
 │   │   ├── electron/               # main & preload
-│   │   ├── src/Root.tsx            # hash router (/#/team, /#/coding, /#/engines, /#/dashboard)
-│   │   ├── src/app/team/           # finance-team workspace: teammate chat + paper-trade pipeline
-│   │   ├── src/app/coding/         # multi-agent coding workspace (providers, projects, sessions, diffs)
-│   │   ├── src/app/engines/        # engines management page
-│   │   ├── src/lib/{api,chat-api,llm-api,cli-api,coding-api,fetch,clipboard}.ts
-│   │   └── src/components/ui/*     # shadcn/ui
+│   │   ├── src/Root.tsx            # hash router (/#/desk)
+│   │   ├── src/app/desk/           # Finance Bots workspace: bots, rooms, connect apps
+│   │   ├── src/lib/{api,chat-api,cli-api,coding-api,fetch,clipboard}.ts
+│   │   └── src/components/         # ErrorBoundary
 │   └── server/                     # Fastify API (:4132) + Multi-Agent Runtime
 │       ├── __tests__/              # vitest suites (server API, runtime, safety, coding workspace)
 │       └── src/
@@ -231,8 +222,7 @@ finance-agent-os/
 │   └── shared/                     # domain types, event schemas
 ├── docs/                           # subsystem specs (ARCHITECTURE, API, EVENTS, RISK, …)
 ├── prisma/                         # slim schema (9 models)
-├── scripts/                        # verify-honesty.mjs + CLI scaffold
-└── AGENTS/SOUL/TOOLS/FINANCE_RULES/RISK_RULES.md
+└── scripts/                        # verify-honesty.mjs + CLI scaffold
 ```
 
 ---
@@ -390,14 +380,12 @@ Workflows (`.github/workflows/`):
 | Workflow | Trigger | What it does |
 | :--- | :--- | :--- |
 | `ci.yml` | push/PR → `main` | `pnpm install --frozen-lockfile` → `build` → `tsc --noEmit` → `test` (Node 22) |
-| `pages.yml` | push → `main` | builds dashboard, deploys to GitHub Pages |
-| `release.yml` | tag `v*` | Electron desktop builds for Windows/macOS/Linux |
 
 Recent work: [#55 unified multi-agent coding workspace](https://github.com/namana843-bit/finance-agent-os/pull/55) · [#56 Finance Lead teammate + docs reconciliation](https://github.com/namana843-bit/finance-agent-os/pull/56) · [#59 FinanceBot desktop workspace + multi-provider engine](https://github.com/namana843-bit/finance-agent-os/pull/59) · [#60 CI flake fix](https://github.com/namana843-bit/finance-agent-os/pull/60)
 
 ## 🔮 Future (single-user, in-process — no per-bot Docker, no multi-user auth)
 
-Delivered so far: desktop workspace shell (Home / AI Workspace / Coworkers / Channels / Tasks / Settings), coworker management, persistent conversations, and the multi-provider engine layer with catalog, routing, fallbacks, health-check gating and secret redaction ([PR #56](https://github.com/namana843-bit/finance-agent-os/pull/56) · [#59](https://github.com/namana843-bit/finance-agent-os/pull/59) · [#60](https://github.com/namana843-bit/finance-agent-os/pull/60)). Remaining, per the [FinanceBot roadmap](docs/FINANCEBOT_ROADMAP.md):
+Delivered so far: the Finance Bots workspace (bots, rooms, Connect apps with local CLI engines), coworker management, persistent conversations, and the multi-provider engine layer with catalog, routing, fallbacks, health-check gating and secret redaction ([PR #56](https://github.com/namana843-bit/finance-agent-os/pull/56) · [#59](https://github.com/namana843-bit/finance-agent-os/pull/59) · [#60](https://github.com/namana843-bit/finance-agent-os/pull/60)). Remaining:
 
 - **Provider settings UI** — desktop screen wiring connection setup, model discovery, health state and per-coworker model selection onto the already-merged engine layer (2–3 days)
 - **Finance-native collaboration** — research channels, evidence packets (source, freshness, fact-vs-inference labels), strategy review and paper-trade proposal preparation (Stage 5, ~1 week)

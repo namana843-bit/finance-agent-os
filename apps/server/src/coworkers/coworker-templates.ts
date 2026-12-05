@@ -4,7 +4,7 @@
  * A "coworker bot" is an `AgentConfig` that runs through `AgentRuntime`:
  * engine (LLM provider / CLI adapter) + model + system prompt + tool allowlist
  * + execution / risk permissions. Orders it proposes still pass the 7-stage
- * execution pipeline (RISK_RULES.md) — nothing here can bypass risk gates.
+ * execution pipeline (docs/RISK.md) — nothing here can bypass risk gates.
  */
 
 export const COWORKER_ID_PATTERN = /^[a-z0-9-]{3,64}$/;
