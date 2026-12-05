@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import CliPage from "./app/cli/page";
 import CodingPage from "./app/coding/page";
 import FinanceBotPage from "./app/financebot/page";
+import DeskPage from "./app/desk/page";
 import HomePage from "./app/home/page";
 import WorkspacePage from "./app/workspace/page";
 import CoworkersPage from "./app/coworkers/page";
@@ -79,6 +80,8 @@ function renderRoute(path: string) {
       return <FinanceBotPage />;
     case "/coding":
       return <CodingPage />;
+    case "/desk":
+      return <DeskPage />;
     default:
       return (
         <ShellRoute route="/home">
