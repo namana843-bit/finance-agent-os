@@ -18,7 +18,10 @@ pnpm start                      # server on :4132
 pnpm --filter @finance/dashboard dev   # app on http://localhost:5173
 ```
 
-Open the app, press **Connect apps** in the sidebar, and add a free Groq key (console.groq.com) or OpenRouter key, or point it at Ollama. Keys are typed into the app, saved to `~/.finance-bots/connectors.json` (mode 0600) and never sent back to the browser. You can also set `GROQ_API_KEY`, `OPENROUTER_API_KEY` or `OLLAMA_MODEL`. Connector changes are accepted from this computer only.
+Open the app and press **Connect apps** in the sidebar. Two ways to give bots a brain:
+
+1. **Local CLI, no API key.** If Claude Code, OpenCode, Gemini CLI, Cline, Codex or Cursor CLI is installed and logged in on this computer, press **Use this** under *Local CLIs*. The app tests it first and tells you plainly if it is not installed or not logged in. Live prices are fetched by the server and given to the CLI.
+2. **API key.** Add a free Groq key (console.groq.com) or OpenRouter key, or point it at Ollama. Keys are typed into the app, saved to `~/.finance-bots/connectors.json` (mode 0600) and never sent back to the browser. You can also set `GROQ_API_KEY`, `OPENROUTER_API_KEY` or `OLLAMA_MODEL`. Connector changes are accepted from this computer only.
 
 Connectors: Binance market data (live), Groq / OpenRouter / Ollama (live), Binance account, Zerodha, Alpaca, Gmail, Telegram, GitHub (planned, labeled in the app). Details in `apps/server/src/desk/`.
 
@@ -29,9 +32,9 @@ Connectors: Binance market data (live), Groq / OpenRouter / Ollama (live), Binan
 - **Real backtesting** — zero look-ahead, `next_bar_open` execution, slippage/spread/fees, Sharpe/Sortino/CAGR/Drawdown/ProfitFactor
 - **Markdown instruction system** — `AGENTS`, `SOUL`, `TOOLS`, `FINANCE_RULES`, `RISK_RULES`, `AGENT_LOOP`, `ROADMAP` specs drive agent behaviour
 - **File-persisted Agent Memory** — no SQLite hang: `memory/agent-memory.json` + `traces.jsonl` (5MB rotate, TTL cleanup)
-- **Desktop OS** — Vite + React 18 + Electron trading desk (alpha lab, risk, telemetry, orderbook, PnL)
-- **Finance Lead teammate** — built-in advisory agent (`finance-lead-agent`) on the Team page (`#/team`): reviews paper NAV, cash vs deployed capital, concentration, P&L and cost drag from the live portfolio snapshot. Advisory only — it cannot submit, approve, or execute orders
-- **Multi-agent coding workspace** — `#/coding` runs real CLI coding agents (OpenCode, Claude Code, Gemini, Cline, Codex, Cursor) against validated project paths, with per-session history, streaming turns, cancellation, git diffs, and optional isolated worktrees (`apps/server/src/coding/`)
+- **Desktop app** — Vite + React 18 + Electron, one light Finance Bots workspace
+- **Finance Lead teammate** — built-in advisory agent (`finance-lead-agent`, server side): reviews paper NAV, cash vs deployed capital, concentration, P&L and cost drag from the live portfolio snapshot. Advisory only — it cannot submit, approve, or execute orders
+- **Multi-agent coding backend** — the server can run real CLI coding agents (OpenCode, Claude Code, Gemini, Cline, Codex, Cursor) against validated project paths, with per-session history, streaming turns, cancellation, git diffs, and optional isolated worktrees (`apps/server/src/coding/`)
 - **Fastify SSE API** on `:4132` — 100+ REST endpoints + event stream
 - **23 registered finance tools** + 4 default strategies (EMA/RSI/MACD/Momentum)
 - **Generic CLI adapter layer** — `Desktop UI → CLI Manager → CLI Adapter` (`apps/server/src/cli/`): Cline is the primary adapter (`cline`); OpenCode is a deprecated fallback adapter (`opencode`), alongside Claude Code, Codex, Gemini, custom descriptors; backend discovery via `GET /api/cli/adapters`, normalized `cli.*` events (details: `docs/CLI_ADAPTERS.md`)
