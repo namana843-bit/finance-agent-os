@@ -31,3 +31,14 @@ describe("Finance Bots server", () => {
     expect(res.statusCode).toBe(404);
   });
 });
+
+describe("host check", () => {
+  it("rejects requests addressed to another host name (DNS rebinding)", async () => {
+    const app = await buildServer({ logger: false });
+    const bad = await app.inject({ method: "GET", url: "/api/health", headers: { host: "evil.example.com:4132" } });
+    expect(bad.statusCode).toBe(403);
+    const ok = await app.inject({ method: "GET", url: "/api/health", headers: { host: "localhost:4132" } });
+    expect(ok.statusCode).toBe(200);
+    await app.close();
+  });
+});
