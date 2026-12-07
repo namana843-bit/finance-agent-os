@@ -9,7 +9,7 @@ if (firstArg && cliCommands.has(firstArg)) {
 }
 
 const port = Number(process.env.FINANCE_PORT || process.env.PORT || 4132);
-const host = process.env.HOST || "0.0.0.0";
+const host = process.env.HOST || "127.0.0.1";
 
 const server = await buildServer();
 try {
