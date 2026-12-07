@@ -42,6 +42,21 @@ const KNOWN_ENGINES: KnownEngine[] = [
   { name: "pi", command: "pi", suggestedArgs: ["-p", "{prompt}"] },
 ];
 
+/**
+ * Pick the usable path from `where` output on Windows. `where` lists every
+ * npm shim: the extensionless sh script, the .cmd wrapper, the .ps1 wrapper,
+ * and sometimes a real .exe. Prefer a real .exe, then the .cmd (the spawn
+ * layer resolves .cmd shims to their real program). The extensionless and
+ * .ps1 shims cannot be spawned, so they are never reported as found.
+ */
+export function pickWindowsExecutable(lines: string[]): string | null {
+  const clean = lines.map((l) => l.trim()).filter((l) => l.length > 0);
+  const exe = clean.find((l) => /\.exe$/i.test(l));
+  if (exe) return exe;
+  const cmdShim = clean.find((l) => /\.(cmd|bat)$/i.test(l));
+  return cmdShim ?? null;
+}
+
 function defaultExecImpl(cmd: string): Promise<string | null> {
   return new Promise((resolve) => {
     const probe = process.platform === "win32" ? "where" : "which";
@@ -50,8 +65,12 @@ function defaultExecImpl(cmd: string): Promise<string | null> {
         resolve(null);
         return;
       }
-      const first = String(stdout ?? "")
-        .split(/\r?\n/)
+      const lines = String(stdout ?? "").split(/\r?\n/);
+      if (process.platform === "win32") {
+        resolve(pickWindowsExecutable(lines));
+        return;
+      }
+      const first = lines
         .map((line) => line.trim())
         .find((line) => line.length > 0);
       resolve(first ?? null);
