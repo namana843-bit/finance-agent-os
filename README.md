@@ -41,7 +41,7 @@ Bots are stored in your browser (localStorage), not on the server.
 | Variable | Default | Purpose |
 | :--- | :--- | :--- |
 | `PORT` / `FINANCE_PORT` | `4132` | Server port |
-| `HOST` | `0.0.0.0` | Server bind address |
+| `HOST` | `127.0.0.1` | Server bind address (only this computer; set 0.0.0.0 to expose, and add `ALLOWED_HOSTS`) |
 | `ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:5173` | CORS allow-list |
 | `FINANCE_DATA_DIR` | `~/.finance-agent` | Data directory |
 | `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `OLLAMA_MODEL` | none | Optional model backends |

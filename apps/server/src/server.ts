@@ -14,6 +14,17 @@ export async function buildServer(opts: ServerOptions = {}): Promise<FastifyInst
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
+  // Block DNS-rebinding: a web page can point its own domain at 127.0.0.1 and then talk to this
+  // server as "same origin". Only answer requests addressed to this computer (or hosts you list).
+  const allowedHosts = new Set(
+    ["localhost", "127.0.0.1", "[::1]", ...(process.env.ALLOWED_HOSTS ?? "").split(",")].map((h) => h.trim().toLowerCase()).filter(Boolean),
+  );
+  app.addHook("onRequest", async (request, reply) => {
+    if (allowedHosts.has("*")) return;
+    const host = String(request.headers.host ?? "").toLowerCase().replace(/:\d+$/, "");
+    if (!allowedHosts.has(host)) return reply.code(403).send({ error: "Host not allowed." });
+  });
+
   await app.register(cors, {
     origin: (origin, cb) => {
       if (!origin) return cb(null, true);
