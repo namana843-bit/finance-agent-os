@@ -5,6 +5,16 @@
 
 Make as many AI bots as you want, each with its own job (Market Watcher, Risk Checker, News Explainer in Hindi, Chart Reader and more). Chat with one, or put several in a room. Bots read live Binance market data. They cannot place orders.
 
+## What it looks like
+
+| Meet Finance Bots | Make a bot |
+| :--- | :--- |
+| ![Welcome screen](docs/screenshots/fb-1-welcome.png) | ![Create a bot](docs/screenshots/fb-2-create.png) |
+
+| Chat with one bot | A room of bots answering together |
+| :--- | :--- |
+| ![Chat with a bot](docs/screenshots/fb-3-chat.png) | ![A room of bots](docs/screenshots/fb-4-room.png) |
+
 ## Run it
 
 ```sh
