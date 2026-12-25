@@ -1,8 +1,24 @@
-export const API_BASE =
-  (typeof process !== "undefined" && (process as unknown as { env?: Record<string, string> }).env?.NEXT_PUBLIC_API_BASE) ||
-  (typeof window !== "undefined" && window.location && window.location.hostname
-    ? `${window.location.protocol}//${window.location.hostname}:4132`
-    : "http://localhost:4132");
+/**
+ * Where the API lives.
+ *
+ * Desktop app: the window is served by the Finance Bots server itself, so the API is the
+ * page's own origin (whatever port the app picked).
+ * Vite dev (port 5173): the UI comes from Vite and the API from the server on 4132.
+ */
+function computeApiBase(): string {
+  const fromEnv =
+    typeof process !== "undefined" && (process as unknown as { env?: Record<string, string> }).env?.NEXT_PUBLIC_API_BASE;
+  if (fromEnv) return fromEnv;
+  if (typeof window !== "undefined" && window.location && window.location.hostname) {
+    const { protocol, hostname, port, origin } = window.location;
+    if (protocol === "http:" || protocol === "https:") {
+      return port === "5173" ? `${protocol}//${hostname}:4132` : origin;
+    }
+  }
+  return "http://localhost:4132";
+}
+
+export const API_BASE = computeApiBase();
 
 export async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
   const url = path.startsWith("http") ? path : `${API_BASE}${path}`;
