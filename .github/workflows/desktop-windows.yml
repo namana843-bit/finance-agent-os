@@ -9,6 +9,9 @@ on:
       - "pnpm-lock.yaml"
       - ".github/workflows/desktop-windows.yml"
 
+permissions:
+  contents: write
+
 jobs:
   windows-installer:
     runs-on: windows-latest
@@ -39,24 +42,32 @@ jobs:
           set -o pipefail
           pnpm exec electron-builder --config electron-builder.json --win nsis --x64 --publish never -c.win.signAndEditExecutable=false 2>&1 | tee eb.log
 
-      - name: Packaging output (only when a step fails)
+      - name: Publish packaging output (only when a step fails)
         if: failure()
         shell: bash
         run: |
-          echo "### Environment" >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          node --version >> "$GITHUB_STEP_SUMMARY" 2>&1 || true
-          pnpm --version >> "$GITHUB_STEP_SUMMARY" 2>&1 || true
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          LOG=apps/dashboard/eb.log
           echo "### electron-builder output (last 150 lines)" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-          if [ -f apps/dashboard/eb.log ]; then
-            tail -n 150 apps/dashboard/eb.log >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "apps/dashboard/eb.log was not created" >> "$GITHUB_STEP_SUMMARY"
-            ls -la apps/dashboard >> "$GITHUB_STEP_SUMMARY" 2>&1 || true
-          fi
+          if [ -f "$LOG" ]; then tail -n 150 "$LOG" >> "$GITHUB_STEP_SUMMARY"; else echo "no $LOG" >> "$GITHUB_STEP_SUMMARY"; fi
           echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+          if [ -f "$LOG" ]; then
+            ERR=$(grep -iE "⨯|error|Error|failed" "$LOG" | tail -n 4 | tr '\n' '|' | cut -c1-900)
+            echo "::error title=electron-builder failed::$ERR"
+            mkdir -p ci-logs
+            tail -n 400 "$LOG" > ci-logs/eb.log
+          else
+            echo "::error title=electron-builder log missing::apps/dashboard/eb.log was not created"
+            mkdir -p ci-logs
+            ls -la apps/dashboard > ci-logs/eb.log 2>&1 || true
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f ci-logs/eb.log
+          git commit -m "CI packaging log for run ${{ github.run_id }}" || true
+          git push --force origin HEAD:ci-logs || echo "push of the log branch failed"
 
       - name: Attach the installer to a draft release
         uses: softprops/action-gh-release@v2
