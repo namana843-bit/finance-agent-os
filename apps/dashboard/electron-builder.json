@@ -5,26 +5,50 @@
     "output": "dist-electron"
   },
   "files": [
-    "dist/**/*",
     "electron/**/*",
     "package.json"
   ],
+  "extraResources": [
+    {
+      "from": "dist",
+      "to": "ui"
+    },
+    {
+      "from": "dist-server",
+      "to": "server"
+    }
+  ],
   "win": {
-    "target": ["nsis", "portable"],
-    "artifactName": "Finance-Agent-OS-Setup-${version}.${ext}",
-    "sign": false
+    "target": [
+      {
+        "target": "nsis",
+        "arch": [
+          "x64"
+        ]
+      }
+    ],
+    "artifactName": "Finance-Bots-Setup-${version}.${ext}"
+  },
+  "nsis": {
+    "oneClick": false,
+    "perMachine": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "Finance Bots",
+    "artifactName": "Finance-Bots-Setup-${version}.${ext}"
   },
   "mac": {
-    "target": ["dmg"],
+    "target": [
+      "dmg"
+    ],
     "category": "public.app-category.finance",
     "artifactName": "Finance-Agent-OS-${version}.${ext}"
   },
   "linux": {
-    "target": ["AppImage"],
+    "target": [
+      "AppImage"
+    ],
     "artifactName": "Finance-Agent-OS-${version}.${ext}"
-  },
-  "nsis": {
-    "oneClick": false,
-    "allowToChangeInstallationDirectory": true
   }
 }

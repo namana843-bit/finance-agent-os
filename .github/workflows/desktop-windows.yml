@@ -1,0 +1,80 @@
+name: Desktop installer (Windows)
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "apps/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/desktop-windows.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  windows-installer:
+    runs-on: windows-latest
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --no-frozen-lockfile
+
+      - name: Build dashboard
+        run: pnpm --filter @finance/dashboard run build
+
+      - name: Bundle the server
+        run: pnpm --filter @finance/dashboard run bundle:server
+
+      - name: Package the Windows installer
+        working-directory: apps/dashboard
+        shell: bash
+        env:
+          DEBUG: electron-builder
+        run: |
+          set -o pipefail
+          pnpm exec electron-builder --config electron-builder.json --win nsis --x64 --publish never -c.win.signAndEditExecutable=false 2>&1 | tee eb.log
+
+      - name: Publish packaging output (only when a step fails)
+        if: failure()
+        shell: bash
+        run: |
+          LOG=apps/dashboard/eb.log
+          echo "### electron-builder output (last 150 lines)" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          if [ -f "$LOG" ]; then tail -n 150 "$LOG" >> "$GITHUB_STEP_SUMMARY"; else echo "no $LOG" >> "$GITHUB_STEP_SUMMARY"; fi
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+          if [ -f "$LOG" ]; then
+            T=$(tail -c 2400 "$LOG" | tr '\n' '|' | tr -d '\r')
+            echo "::error title=tail-1::${T:0:780}"
+            echo "::error title=tail-2::${T:780:780}"
+            echo "::error title=tail-3::${T:1560:780}"
+          else
+            echo "::error title=log-missing::apps/dashboard/eb.log was not created"
+          fi
+
+      - name: Attach the installer to a draft release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          tag_name: v0.2.0-desktop
+          name: Finance Bots desktop 0.2.0
+          body: "Windows installer for Finance Bots 0.2.0. Starts its own local server on 127.0.0.1 and opens its own window."
+          files: apps/dashboard/dist-electron/*.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: finance-bots-windows-x64
+          path: apps/dashboard/dist-electron/*.exe
+          if-no-files-found: error
+          retention-days: 30

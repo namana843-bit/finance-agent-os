@@ -1,6 +1,6 @@
 {
   "name": "@finance/dashboard",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "main": "electron/main.cjs",
@@ -10,7 +10,9 @@
     "preview": "npx vite preview",
     "electron:dev": "npx electron electron/main.cjs",
     "electron:start": "npx electron electron/main.cjs",
-    "electron:build": "tsc && npx vite build && npx electron-builder --config electron-builder.json"
+    "electron:build": "pnpm run build && pnpm run bundle:server && npx electron-builder --config electron-builder.json",
+    "bundle:server": "node scripts/bundle-server.mjs",
+    "electron:pack": "pnpm run build && pnpm run bundle:server && npx electron-builder --config electron-builder.json --dir"
   },
   "dependencies": {
     "react": "^18.3.1",
@@ -22,11 +24,14 @@
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",
     "autoprefixer": "^10.4.19",
-    "electron": "^31.0.0",
+    "electron": "31.7.7",
     "electron-builder": "^24.13.3",
+    "esbuild": "^0.28.2",
     "postcss": "^8.4.38",
     "tailwindcss": "^3.4.4",
     "typescript": "^5.5.0",
     "vite": "^5.4.0"
-  }
+  },
+  "description": "Finance Bots desktop app: local bots, your own CLI logins, no API key needed.",
+  "author": "Naman Arora"
 }
