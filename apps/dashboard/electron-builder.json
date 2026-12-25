@@ -2,8 +2,7 @@
   "appId": "com.financeagentos.desktop",
   "productName": "Finance Agent OS",
   "directories": {
-    "output": "dist-electron",
-    "buildResources": "build"
+    "output": "dist-electron"
   },
   "files": [
     "electron/**/*",
