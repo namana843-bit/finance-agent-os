@@ -18,7 +18,10 @@
     "build:server": "pnpm --filter @finance/server build",
     "start": "pnpm --filter @finance/server start",
     "typecheck": "pnpm -r exec tsc --noEmit",
-    "test": "pnpm -r test"
+    "test": "pnpm -r test",
+    "desktop:installer": "pnpm --filter @finance/dashboard electron:build",
+    "desktop:bundle": "pnpm --filter @finance/dashboard bundle:server",
+    "desktop:app": "pnpm --filter @finance/dashboard electron:start"
   },
   "packageManager": "pnpm@9.0.0"
 }
