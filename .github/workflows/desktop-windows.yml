@@ -26,8 +26,24 @@ jobs:
 
       - run: pnpm install --no-frozen-lockfile
 
-      - name: Build server, dashboard and the Windows installer
-        run: pnpm --filter @finance/dashboard electron:build
+      - name: Build dashboard
+        run: pnpm --filter @finance/dashboard run build
+
+      - name: Bundle the server
+        run: pnpm --filter @finance/dashboard run bundle:server
+
+      - name: Package the Windows installer
+        working-directory: apps/dashboard
+        run: pnpm exec electron-builder --config electron-builder.json --win nsis --x64 --publish never -c.win.signAndEditExecutable=false
+
+      - name: Attach the installer to a draft release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          tag_name: v0.2.0-desktop
+          name: Finance Bots desktop 0.2.0
+          body: "Windows installer for Finance Bots 0.2.0. Starts its own local server on 127.0.0.1 and opens its own window."
+          files: apps/dashboard/dist-electron/*.exe
 
       - uses: actions/upload-artifact@v4
         with:
