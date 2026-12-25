@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { API_BASE } from "../../lib/fetch";
+import { apiBase, getServerUrl } from "../../lib/server";
+import { ServerSettings } from "../../components/ServerSettings";
 
 /**
  * Finance Bots: a DuskBot-style workspace for crypto. Make as many bots as you want, give each a job,
@@ -93,17 +94,17 @@ function CreateBotDialog({ onClose, onCreate }: { onClose: () => void; onCreate:
   const [model, setModel] = useState(MODELS[0]);
   const p = PRESETS[preset];
   return (
-    <div className="fixed inset-0 z-20 flex items-center justify-center bg-slate-900/30" onClick={onClose}>
-      <div className="w-[560px] max-w-[94vw] rounded-2xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-40 flex items-center justify-center overflow-y-auto bg-slate-900/30 p-4" onClick={onClose}>
+      <div className="my-auto w-full max-w-[560px] rounded-2xl bg-white p-5 shadow-2xl sm:p-6" onClick={(e) => e.stopPropagation()}>
         <h2 className="text-[17px] font-semibold text-slate-900">Make a new bot</h2>
         <p className="mt-0.5 text-[12.5px] text-slate-500">Give it a name and a job. You can make as many as you want.</p>
-        <div className="mt-4 flex items-center gap-3">
+        <div className="mt-4 flex flex-wrap items-center gap-3">
           <div className="rounded-xl bg-slate-100 p-1"><Pixel seed={name} color={COLORS[preset % COLORS.length]} size={44} /></div>
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Bot name" className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-[14px] outline-none focus:border-blue-500" />
-          <button onClick={() => setName(NAMES[Math.floor(Math.random() * NAMES.length)] + Math.floor(Math.random() * 90 + 10))} className="rounded-lg border border-slate-200 px-3 py-2 text-[12px] text-slate-600 hover:bg-slate-50">Random</button>
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Bot name" className="min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-[14px] outline-none focus:border-blue-500" />
+          <button onClick={() => setName(NAMES[Math.floor(Math.random() * NAMES.length)] + Math.floor(Math.random() * 90 + 10))} className="shrink-0 rounded-lg border border-slate-200 px-3 py-2 text-[12px] text-slate-600 hover:bg-slate-50">Random</button>
         </div>
         <div className="mt-4 text-[11px] font-medium uppercase tracking-wider text-slate-400">Starting role</div>
-        <div className="mt-2 grid grid-cols-2 gap-2">
+        <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
           {PRESETS.map((x, i) => (
             <button key={x.role} onClick={() => setPreset(i)} className={`rounded-xl border px-3 py-2 text-left ${i === preset ? "border-blue-500 bg-blue-50" : "border-slate-200 hover:bg-slate-50"}`}>
               <div className="text-[13px] font-medium text-slate-800">{x.role}</div>
@@ -112,7 +113,7 @@ function CreateBotDialog({ onClose, onCreate }: { onClose: () => void; onCreate:
           ))}
         </div>
         <textarea value={custom} onChange={(e) => setCustom(e.target.value)} rows={2} placeholder="Or describe a different job in plain words (optional, replaces the role above)" className="mt-3 w-full resize-none rounded-lg border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-blue-500" />
-        <div className="mt-3 flex items-center gap-2 text-[12.5px] text-slate-600">
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-[12.5px] text-slate-600">
           Model
           <select value={model} onChange={(e) => setModel(e.target.value)} className="rounded-lg border border-slate-200 px-2 py-1.5 text-[12.5px]">{MODELS.map((m) => <option key={m}>{m}</option>)}</select>
         </div>
@@ -135,8 +136,8 @@ function RoomDialog({ bots, onClose, onCreate }: { bots: Bot[]; onClose: () => v
   const [name, setName] = useState("Market standup");
   const [sel, setSel] = useState<string[]>(bots.slice(0, 3).map((b) => b.id));
   return (
-    <div className="fixed inset-0 z-20 flex items-center justify-center bg-slate-900/30" onClick={onClose}>
-      <div className="w-[420px] rounded-2xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-40 flex items-center justify-center overflow-y-auto bg-slate-900/30 p-4" onClick={onClose}>
+      <div className="my-auto w-full max-w-[420px] rounded-2xl bg-white p-5 shadow-2xl sm:p-6" onClick={(e) => e.stopPropagation()}>
         <h2 className="text-[17px] font-semibold text-slate-900">New room</h2>
         <input value={name} onChange={(e) => setName(e.target.value)} className="mt-3 w-full rounded-lg border border-slate-200 px-3 py-2 text-[14px] outline-none focus:border-blue-500" />
         <div className="mt-3 max-h-56 space-y-1 overflow-y-auto">
@@ -167,12 +168,12 @@ function CliEngines({ onChanged }: { onChanged: () => void }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const reload = useCallback(() => {
-    fetch(`${API_BASE}/api/desk/engines`).then((r) => r.json()).then((j) => { setEngines(j.engines); setActive(j.active); }).catch(() => setMsg("Server not reachable. Start it with pnpm start."));
+    fetch(`${apiBase()}/api/desk/engines`).then((r) => r.json()).then((j) => { setEngines(j.engines); setActive(j.active); }).catch(() => setMsg("Server not reachable. Start it with pnpm start."));
   }, []);
   useEffect(() => { reload(); }, [reload]);
   const use = async (id: string) => {
     setBusy(id); setMsg(null);
-    const res = await fetch(`${API_BASE}/api/desk/engines/${id}/use`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+    const res = await fetch(`${apiBase()}/api/desk/engines/${id}/use`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
     const j = await res.json().catch(() => ({}));
     setBusy(null);
     if (!res.ok) return setMsg(j.error ?? "Could not use this CLI");
@@ -180,7 +181,7 @@ function CliEngines({ onChanged }: { onChanged: () => void }) {
   };
   const backToAuto = async () => {
     setBusy("auto"); setMsg(null);
-    await fetch(`${API_BASE}/api/desk/model`, { method: "DELETE" });
+    await fetch(`${apiBase()}/api/desk/model`, { method: "DELETE" });
     setBusy(null); reload(); onChanged();
   };
   return (
@@ -222,26 +223,26 @@ function ConnectorsDialog({ onClose, onChanged }: { onClose: () => void; onChang
   const [vals, setVals] = useState<Record<string, string>>({});
   const [err, setErr] = useState<string | null>(null);
   const reload = useCallback(() => {
-    fetch(`${API_BASE}/api/desk/connectors`).then((r) => r.json()).then((j) => setList(j.connectors)).catch(() => setErr("Server not reachable. Start it with pnpm start."));
+    fetch(`${apiBase()}/api/desk/connectors`).then((r) => r.json()).then((j) => setList(j.connectors)).catch(() => setErr("Server not reachable. Start it with pnpm start."));
   }, []);
   useEffect(() => { reload(); }, [reload]);
   const save = async (c: ConnectorInfo) => {
     setErr(null);
-    const res = await fetch(`${API_BASE}/api/desk/connectors/${c.id}`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(vals) });
+    const res = await fetch(`${apiBase()}/api/desk/connectors/${c.id}`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(vals) });
     const j = await res.json().catch(() => ({}));
     if (!res.ok) return setErr(j.error ?? "Could not save");
     setVals({}); setOpen(null); reload(); onChanged();
   };
   const remove = async (c: ConnectorInfo) => {
-    await fetch(`${API_BASE}/api/desk/connectors/${c.id}`, { method: "DELETE" });
+    await fetch(`${apiBase()}/api/desk/connectors/${c.id}`, { method: "DELETE" });
     reload(); onChanged();
   };
   const groups = ["Market data", "AI model", "Broker", "Apps"];
   const badge = (c: ConnectorInfo) =>
     c.status === "live" ? ["Connected", "bg-emerald-100 text-emerald-700"] : c.status === "setup" ? (c.configured ? ["Connected", "bg-emerald-100 text-emerald-700"] : ["Set up", "bg-blue-100 text-blue-700"]) : c.configured ? ["Key saved, not used yet", "bg-amber-100 text-amber-700"] : ["Planned", "bg-slate-100 text-slate-500"];
   return (
-    <div className="fixed inset-0 z-20 flex items-center justify-center bg-slate-900/30" onClick={onClose}>
-      <div className="max-h-[88vh] w-[620px] max-w-[94vw] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-40 flex items-center justify-center overflow-y-auto bg-slate-900/30 p-4" onClick={onClose}>
+      <div className="max-h-[88vh] w-full max-w-[620px] overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-6" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between">
           <div>
             <h2 className="text-[17px] font-semibold text-slate-900">Connect apps</h2>
@@ -296,15 +297,17 @@ export default function DeskPage() {
   const [rooms, setRooms] = useStored<Room[]>("fb.rooms", []);
   const [chats, setChats] = useStored<Record<string, Msg[]>>("fb.chats", {});
   const [active, setActive] = useStored<Chat | null>("fb.active", null);
-  const [dialog, setDialog] = useState<"bot" | "room" | "apps" | null>(null);
-  const [panel, setPanel] = useState(true);
+  const [dialog, setDialog] = useState<"bot" | "room" | "apps" | "server" | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  // On a phone the side panel is a drawer; start it closed so the chat has the screen.
+  const [panel, setPanel] = useState(() => typeof window !== "undefined" && window.innerWidth >= 768);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [status, setStatus] = useState<{ ready: boolean; provider?: string; model?: string; hint?: string } | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
   const refreshStatus = useCallback(() => {
-    fetch(`${API_BASE}/api/desk/status`).then((r) => r.json()).then(setStatus).catch(() => setStatus({ ready: false, hint: "Server not reachable. Start it with pnpm start." }));
+    fetch(`${apiBase()}/api/desk/status`).then((r) => r.json()).then(setStatus).catch(() => setStatus({ ready: false, hint: "Server not reachable. Start it with pnpm start." }));
   }, []);
   useEffect(() => { refreshStatus(); }, [refreshStatus]);
 
@@ -333,7 +336,7 @@ export default function DeskPage() {
       setBusy(m.name);
       try {
         const history = thread.map((x) => ({ role: x.from === "you" ? "user" : "assistant", text: x.from === "you" || x.from === m.id ? x.text : `${bots.find((b) => b.id === x.from)?.name ?? "Bot"}: ${x.text}` }));
-        const res = await fetch(`${API_BASE}/api/desk/chat`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: history, bot: { name: m.name, instructions: m.instructions } }) });
+        const res = await fetch(`${apiBase()}/api/desk/chat`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: history, bot: { name: m.name, instructions: m.instructions } }) });
         const json = await res.json();
         if (!res.ok) throw new Error(json.error ?? `chat ${res.status}`);
         thread = [...thread, { id: uid(), from: m.id, text: json.reply, tools: (json.steps ?? []).map((s: { summary: string }) => s.summary), ts: Date.now() }];
@@ -349,9 +352,9 @@ export default function DeskPage() {
   const botById = (id: string) => bots.find((b) => b.id === id);
 
   return (
-    <div className="fb flex h-screen bg-white text-slate-800" style={{ fontFamily: "Inter, system-ui, sans-serif" }}>
-      <style>{`.fb input,.fb textarea,.fb select{background:#fff!important;color:#1e293b!important;border-color:#e2e8f0}.fb input::placeholder,.fb textarea::placeholder{color:#94a3b8}.fb button{background-clip:padding-box}`}</style>
-      <aside className="flex w-[290px] shrink-0 flex-col border-r border-slate-100 bg-slate-50/70">
+    <div className="fb flex w-full overflow-hidden bg-white text-slate-800" style={{ fontFamily: "Inter, system-ui, sans-serif", height: "100dvh" }}>
+      {sidebarOpen && <div className="fixed inset-0 z-20 bg-slate-900/30 md:hidden" onClick={() => setSidebarOpen(false)} />}
+      <aside className={`fixed inset-y-0 left-0 z-30 flex w-[290px] shrink-0 flex-col border-r border-slate-100 bg-slate-50 transition-transform md:static md:z-auto md:translate-x-0 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}`}>
         <div className="flex items-center justify-between px-4 pb-2 pt-4">
           <div className="text-[13px] font-semibold text-slate-900">Finance Bots</div>
           <div className="flex gap-1">
@@ -364,7 +367,7 @@ export default function DeskPage() {
           {rooms.map((r) => {
             const last = (chats[`room:${r.id}`] ?? []).slice(-1)[0];
             return (
-              <button key={r.id} onClick={() => setActive({ kind: "room", id: r.id })} className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left ${active?.kind === "room" && active.id === r.id ? "bg-slate-200/70" : "hover:bg-slate-100"}`}>
+              <button key={r.id} onClick={() => { setActive({ kind: "room", id: r.id }); setSidebarOpen(false); }} className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left ${active?.kind === "room" && active.id === r.id ? "bg-slate-200/70" : "hover:bg-slate-100"}`}>
                 <div className="grid grid-cols-2 gap-0">{r.botIds.slice(0, 4).map((id) => { const b = botById(id); return b ? <Pixel key={id} seed={b.name} color={b.color} size={18} /> : null; })}</div>
                 <div className="min-w-0"><div className="truncate text-[13px] font-medium">{r.name}</div><div className="truncate text-[11.5px] text-slate-400">{last?.text ?? `${r.botIds.length} bots`}</div></div>
               </button>
@@ -374,7 +377,7 @@ export default function DeskPage() {
           {bots.map((b) => {
             const last = (chats[`bot:${b.id}`] ?? []).slice(-1)[0];
             return (
-              <button key={b.id} onClick={() => setActive({ kind: "bot", id: b.id })} className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left ${active?.kind === "bot" && active.id === b.id ? "bg-slate-200/70" : "hover:bg-slate-100"}`}>
+              <button key={b.id} onClick={() => { setActive({ kind: "bot", id: b.id }); setSidebarOpen(false); }} className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left ${active?.kind === "bot" && active.id === b.id ? "bg-slate-200/70" : "hover:bg-slate-100"}`}>
                 <Pixel seed={b.name} color={b.color} size={36} />
                 <div className="min-w-0"><div className="truncate text-[13px] font-medium">{b.name}</div><div className="truncate text-[11.5px] text-slate-400">{last?.text ?? b.role}</div></div>
               </button>
@@ -383,6 +386,10 @@ export default function DeskPage() {
           {!bots.length && <div className="px-3 py-6 text-[12.5px] text-slate-400">No bots yet. Press + to make your first one.</div>}
         </div>
         <div className="space-y-2 border-t border-slate-100 p-3">
+          <button onClick={() => setDialog("server")} className="flex w-full items-center justify-between gap-2 rounded-full bg-white px-4 py-2 text-[12px] text-slate-600 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50">
+            <span className="shrink-0">Server</span>
+            <span className="truncate font-mono text-[10.5px] text-slate-400">{(getServerUrl() || apiBase()).replace(/^https?:\/\//, "")}</span>
+          </button>
           <button onClick={() => setDialog("apps")} className="flex w-full items-center justify-between rounded-full bg-white px-4 py-2 text-[13px] font-medium shadow-sm ring-1 ring-slate-200 hover:bg-slate-50">
             <span>Connect apps</span>
             <span className={`h-2 w-2 rounded-full ${status?.ready ? "bg-emerald-500" : "bg-amber-500"}`} title={status?.ready ? "Model connected" : "No model connected"} />
@@ -393,7 +400,7 @@ export default function DeskPage() {
 
       <main className="flex min-w-0 flex-1 flex-col">
         {!active || (!bot && !room) ? (
-          <div className="flex flex-1 flex-col items-center justify-center text-center">
+          <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
             <div className="rounded-2xl bg-violet-100 p-3"><Pixel seed="finance-bots" color="#8b5cf6" size={64} /></div>
             <h1 className="mt-5 text-[26px] font-semibold text-slate-900">Meet Finance Bots</h1>
             <p className="mt-1 text-[14px] text-slate-500">A team of crypto bots. Make as many as you want.</p>
@@ -403,13 +410,14 @@ export default function DeskPage() {
         ) : (
           <div className="flex min-h-0 flex-1">
             <div className="flex min-w-0 flex-1 flex-col">
-              <div className="flex items-center justify-center gap-2 py-3">
-                <div className="flex items-center gap-2 rounded-full bg-white px-4 py-1.5 text-[13px] font-medium shadow-sm ring-1 ring-slate-100">
+              <div className="relative flex items-center justify-center gap-2 px-14 py-3">
+                <button onClick={() => setSidebarOpen(true)} className="absolute left-2 flex h-8 w-8 items-center justify-center rounded-full text-[16px] leading-none text-slate-500 hover:bg-slate-100 md:hidden" aria-label="Bots and rooms">☰</button>
+                <div className="flex items-center gap-2 truncate rounded-full bg-white px-4 py-1.5 text-[13px] font-medium shadow-sm ring-1 ring-slate-100">
                   {bot && <Pixel seed={bot.name} color={bot.color} size={20} />}{title}
                 </div>
-                <button onClick={() => setPanel((p) => !p)} className="absolute right-4 rounded-full px-3 py-1 text-[12px] text-slate-500 hover:bg-slate-100">{panel ? "Hide panel" : "Panel"}</button>
+                <button onClick={() => setPanel((p) => !p)} className="absolute right-2 rounded-full px-3 py-1 text-[12px] text-slate-500 hover:bg-slate-100">{panel ? "Hide" : "Info"}</button>
               </div>
-              <div className="flex-1 space-y-3 overflow-y-auto px-8 py-3">
+              <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3 md:px-8">
                 {!msgs.length && <p className="mt-16 text-center text-[13px] text-slate-400">{bot ? `Say hi to ${bot.name}. It reads live prices before it answers.` : "Say something to the room. Each bot replies in turn."}</p>}
                 {msgs.map((m) => {
                   const b = m.from === "you" ? null : botById(m.from);
@@ -426,7 +434,7 @@ export default function DeskPage() {
                 {busy && <div className="text-[12px] text-slate-400">{busy} is working</div>}
                 <div ref={endRef} />
               </div>
-              <form onSubmit={(e) => { e.preventDefault(); void send(input); }} className="px-8 pb-5">
+              <form onSubmit={(e) => { e.preventDefault(); void send(input); }} className="px-3 md:px-8" style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}>
                 <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 shadow-sm">
                   <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={`Message ${title}`} className="flex-1 text-[14px] outline-none" />
                   <button disabled={!!busy} className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-white disabled:opacity-40" aria-label="Send">↑</button>
@@ -434,7 +442,9 @@ export default function DeskPage() {
               </form>
             </div>
             {panel && (
-              <aside className="w-[300px] shrink-0 overflow-y-auto border-l border-slate-100 p-5">
+              <>
+              <div className="fixed inset-0 z-20 bg-slate-900/30 md:hidden" onClick={() => setPanel(false)} />
+              <aside className="fixed inset-y-0 right-0 z-30 w-[300px] max-w-[86vw] overflow-y-auto border-l border-slate-100 bg-white p-5 md:static md:z-auto md:bg-transparent">
                 {bot ? (
                   <div className="flex flex-col items-center text-center">
                     <div className="rounded-2xl bg-slate-50 p-3"><Pixel seed={bot.name} color={bot.color} size={72} /></div>
@@ -460,10 +470,12 @@ export default function DeskPage() {
                   </div>
                 ) : null}
               </aside>
+              </>
             )}
           </div>
         )}
       </main>
+      {dialog === "server" && <ServerSettings onClose={() => setDialog(null)} onDone={() => { setDialog(null); refreshStatus(); }} />}
       {dialog === "apps" && <ConnectorsDialog onClose={() => setDialog(null)} onChanged={refreshStatus} />}
       {dialog === "bot" && <CreateBotDialog onClose={() => setDialog(null)} onCreate={createBot} />}
       {dialog === "room" && <RoomDialog bots={bots} onClose={() => setDialog(null)} onCreate={(name, ids) => { const r = { id: uid(), name, botIds: ids }; setRooms((x) => [r, ...x]); setActive({ kind: "room", id: r.id }); setDialog(null); }} />}

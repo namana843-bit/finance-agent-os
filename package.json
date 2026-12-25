@@ -18,7 +18,9 @@
     "build:server": "pnpm --filter @finance/server build",
     "start": "pnpm --filter @finance/server start",
     "typecheck": "pnpm -r exec tsc --noEmit",
-    "test": "pnpm -r test"
+    "test": "pnpm -r test",
+    "mobile:sync": "pnpm --filter @finance/mobile sync",
+    "mobile:apk": "pnpm --filter @finance/mobile apk"
   },
   "packageManager": "pnpm@9.0.0"
 }
