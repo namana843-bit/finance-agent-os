@@ -1,6 +1,7 @@
 import cors from "@fastify/cors";
 import Fastify, { type FastifyInstance } from "fastify";
 import { registerDeskRoutes } from "./desk/routes.js";
+import { registerUi } from "./ui.js";
 
 export interface ServerOptions {
   logger?: boolean;
@@ -45,5 +46,7 @@ export async function buildServer(opts: ServerOptions = {}): Promise<FastifyInst
   }));
 
   registerDeskRoutes(app);
+  // Desktop builds ship the built dashboard and serve it from this same origin.
+  await registerUi(app);
   return app;
 }
