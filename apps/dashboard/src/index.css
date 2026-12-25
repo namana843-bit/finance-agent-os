@@ -64,3 +64,23 @@ html, body, #root {
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+
+/* Finance Bots is a light screen inside the app's dark shell. Keep form controls light
+   wherever they appear, including the server-address screen shown before the desk loads. */
+.fb {
+  color-scheme: light;
+}
+.fb input,
+.fb textarea,
+.fb select {
+  background: #fff !important;
+  color: #1e293b !important;
+  border-color: #e2e8f0;
+}
+.fb input::placeholder,
+.fb textarea::placeholder {
+  color: #94a3b8;
+}
+.fb button {
+  background-clip: padding-box;
+}

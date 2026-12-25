@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Finance Bots</string>
+    <string name="title_activity_main">Finance Bots</string>
+    <string name="package_name">com.naman.financebots</string>
+    <string name="custom_url_scheme">com.naman.financebots</string>
+</resources>
